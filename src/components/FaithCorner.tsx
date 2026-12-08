@@ -106,13 +106,17 @@ export default function FaithCorner() {
   const [text, setText] = useState('');
   const [kind, setKind] = useState<'gratitude' | 'note'>('gratitude');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const save = async () => {
     if (!uid || !text.trim()) return;
     setBusy(true);
+    setError(null);
     try {
       await addItem(uid, 'faithNotes', { kind, text: text.trim() });
       setText('');
+    } catch {
+      setError("Couldn't save this entry. Your text is still here — please try again.");
     } finally {
       setBusy(false);
     }
@@ -120,7 +124,12 @@ export default function FaithCorner() {
 
   const remove = async (id: string) => {
     if (!uid || !window.confirm('Delete this entry?')) return;
-    await deleteItem(uid, 'faithNotes', id);
+    setError(null);
+    try {
+      await deleteItem(uid, 'faithNotes', id);
+    } catch {
+      setError("Couldn't delete this entry. Please try again.");
+    }
   };
 
   const gratitude = newestFirst.filter((i) => i.kind === 'gratitude');
@@ -388,6 +397,12 @@ export default function FaithCorner() {
           {busy ? 'Saving…' : 'Save entry'}
         </PrimaryButton>
       </Card>
+
+      {error && (
+        <p role="alert" className="text-xs text-rosesoft-300 mb-5">
+          {error}
+        </p>
+      )}
 
       {items.length === 0 ? (
         <Card>

@@ -55,6 +55,7 @@ export default function EpisodeTracker() {
   const [minutes, setMinutes] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [writeError, setWriteError] = useState<string | null>(null);
 
   const toggleSymptom = (s: string) => {
     setError(null);
@@ -71,6 +72,7 @@ export default function EpisodeTracker() {
     setClassification('unsure');
     setMinutes('');
     setError(null);
+    setWriteError(null);
     setShowForm(false);
   };
 
@@ -87,6 +89,7 @@ export default function EpisodeTracker() {
     }
     setError(null);
     setBusy(true);
+    setWriteError(null);
     try {
       await addItem(uid, 'episodes', {
         symptoms,
@@ -97,6 +100,8 @@ export default function EpisodeTracker() {
         minutesToNormal: mins,
       });
       reset();
+    } catch {
+      setWriteError("Couldn't save this episode. Your entry is still here — please try again.");
     } finally {
       setBusy(false);
     }
@@ -104,7 +109,12 @@ export default function EpisodeTracker() {
 
   const remove = async (id: string) => {
     if (!uid || !window.confirm('Delete this episode record?')) return;
-    await deleteItem(uid, 'episodes', id);
+    setWriteError(null);
+    try {
+      await deleteItem(uid, 'episodes', id);
+    } catch {
+      setWriteError("Couldn't delete this episode. Please try again.");
+    }
   };
 
   const badge = (e: WithId<Episode>) => {
@@ -257,6 +267,12 @@ export default function EpisodeTracker() {
             </PrimaryButton>
           </div>
         </Card>
+      )}
+
+      {writeError && (
+        <p role="alert" className="text-xs text-rosesoft-300 mb-5">
+          {writeError}
+        </p>
       )}
 
       <SectionTitle>History</SectionTitle>
