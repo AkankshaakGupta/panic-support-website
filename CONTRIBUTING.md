@@ -2,6 +2,8 @@
 
 Thank you for your interest in contributing to this project! Every thoughtful improvement helps make this panic support companion clearer, calmer, and more reliable.
 
+We expect everyone who participates to follow our [Code of Conduct](CODE_OF_CONDUCT.md). Please take a moment to read it.
+
 ## Local Development
 
 1. Fork this repository and clone your fork locally.
