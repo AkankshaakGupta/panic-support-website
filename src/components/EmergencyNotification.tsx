@@ -115,11 +115,11 @@ export function EmergencyNotification({ onClose }: { onClose: () => void }) {
           <div>
             <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-rosesoft-300">Emergency support</p>
             <h2 id="emergency-title" className="font-display text-2xl text-mist-50">Prepare an alert</h2>
-            <p className="mt-2 text-sm leading-relaxed text-mist-400">
+            <p className="mt-2 text-sm leading-relaxed text-mist-300">
               We’ll open a pre-filled email to your saved contacts. Review it and press Send in your email app.
             </p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close emergency alert" className="rounded-full p-2 text-mist-400 hover:bg-white/5 hover:text-mist-100">
+          <button type="button" onClick={onClose} aria-label="Close emergency alert" className="rounded-full p-2 text-mist-300 hover:bg-white/5 hover:text-mist-100">
             <IconClose className="h-5 w-5" />
           </button>
         </div>
@@ -129,7 +129,7 @@ export function EmergencyNotification({ onClose }: { onClose: () => void }) {
             <IconGround className="h-4 w-4 text-glow-300" />
             Current location
           </h3>
-          {loading && <p role="status" className="text-sm text-mist-400">Requesting location permission…</p>}
+          {loading && <p role="status" className="text-sm text-mist-300">Requesting location permission…</p>}
           {locationError && <p role="alert" className="text-sm text-rosesoft-300">{locationError}</p>}
           {location && (
             <>
@@ -184,13 +184,13 @@ export function EmergencyNotification({ onClose }: { onClose: () => void }) {
         <Card className="mb-4">
           <h3 className="mb-2 font-medium text-mist-100">Recipients</h3>
           {contacts.length ? (
-            <ul className="space-y-1 text-sm text-mist-400">
+            <ul className="space-y-1 text-sm text-mist-300">
               {contacts.map((contact) => (
                 <li key={contact.email}>{contact.name} <span className="text-mist-600">({contact.email})</span></li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-mist-400">
+            <p className="text-sm text-mist-300">
               No valid contacts saved. Add email addresses in Settings → Emergency email contacts.
             </p>
           )}

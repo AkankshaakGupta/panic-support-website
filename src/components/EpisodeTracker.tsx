@@ -245,7 +245,7 @@ export default function EpisodeTracker() {
           </Field>
 
           {error && (
-            <p role="alert" className="text-xs text-rose-300 mb-2">
+            <p role="alert" className="text-xs text-rosesoft-300 mb-2">
               {error}
             </p>
           )}

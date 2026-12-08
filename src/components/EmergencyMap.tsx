@@ -495,7 +495,7 @@ export function EmergencyMap() {
           <div className="mt-4 space-y-2">
             <PrimaryButton onClick={findHospitals}>Try again</PrimaryButton>
             <a
-              className="flex min-h-11 items-center justify-center rounded-2xl border border-white/10 px-4 text-sm font-medium text-mist-200"
+              className="flex min-h-11 items-center justify-center rounded-2xl border border-white/10 px-4 text-sm font-medium text-mist-100"
               href={MAPS_FALLBACK_URL}
               target="_blank"
               rel="noreferrer"
@@ -609,7 +609,7 @@ export function EmergencyMap() {
             {notice}
           </p>
           <a
-            className="mt-2 flex min-h-11 items-center justify-center rounded-2xl border border-white/10 px-4 text-sm font-medium text-mist-200"
+            className="mt-2 flex min-h-11 items-center justify-center rounded-2xl border border-white/10 px-4 text-sm font-medium text-mist-100"
             href={MAPS_FALLBACK_URL}
             target="_blank"
             rel="noreferrer"
@@ -632,7 +632,7 @@ export function EmergencyMap() {
             <button
               type="button"
               onClick={findHospitals}
-              className="min-h-11 rounded-full border border-white/10 px-4 text-sm font-medium text-mist-200"
+              className="min-h-11 rounded-full border border-white/10 px-4 text-sm font-medium text-mist-100"
             >
               Refresh location
             </button>
@@ -646,7 +646,7 @@ export function EmergencyMap() {
                 emergency, contact your local emergency service.
               </p>
               <a
-                className="mt-3 flex min-h-11 items-center justify-center rounded-2xl border border-white/10 px-4 text-sm font-medium text-mist-200"
+                className="mt-3 flex min-h-11 items-center justify-center rounded-2xl border border-white/10 px-4 text-sm font-medium text-mist-100"
                 href={MAPS_FALLBACK_URL}
                 target="_blank"
                 rel="noreferrer"
