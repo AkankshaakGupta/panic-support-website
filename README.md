@@ -87,6 +87,31 @@ Then open the local URL shown in the terminal, typically:
 http://localhost:5173
 ```
 
+## Running tests
+
+Tests use Vitest 5.1.2, jsdom 31.0.1, [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/) 16.3.3, and `@testing-library/jest-dom` 8.0.0 in a jsdom environment. Vitest globals (`describe`, `it`, `expect`, `vi`) are enabled in the `test` block of `vite.config.ts`. The test dependencies require Node.js 20.19+ 22.22.2+ (22.x), 24.15+ (24.x), or 26+.
+
+Install the project dependencies (including Vitest and React Testing Library) with:
+
+```bash
+npm install
+```
+
+Run the test suite once with:
+
+```bash
+npm test
+```
+
+Re-run tests automatically as you edit files:
+
+```bash
+npm run test:watch
+```
+
+Test files live next to the code they cover and are named `*.test.ts` or `*.test.tsx` (for example `src/App.test.tsx`). Shared setup in `src/test/setup.ts` imports the jest-dom matchers only; it does not add a `matchMedia` stub because the App tests render the real sign-in screen, dashboard, and guest Panic Mode, while mocking the auth and appearance contexts, inactive screens, collection hook, and database functions. They do not mock `./lib/firebase`, `firebase/auth`, or `firebase/firestore` directly.
+
+
 ## Firebase setup
 
 1. Create a Firebase project in the Firebase Console.
