@@ -31,7 +31,7 @@ Panic Support Website is built around the idea that people managing panic and an
 - Email/password authentication with Firebase
 - Dashboard with quick actions and daily support prompts
 - Panic Mode with a calming full-screen experience, breathing guidance, grounding exercise, and post-episode logging
-- Thought Journal for CBT-style reflection and tracking
+- Notes for CBT-style thought records, reflection, and tracking
 - Practice Studio with guided techniques and meditations
 - Learning Library with curated health and coping resources
 - Episode Tracker for symptom history and recovery log

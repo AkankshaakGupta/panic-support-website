@@ -221,7 +221,7 @@ export default function Dashboard({
 
   const metricCards = [
     { label: 'Practices', value: metrics.practices },
-    { label: 'Journaled', value: metrics.journaled },
+    { label: 'Notes', value: metrics.journaled },
     { label: 'Logged', value: metrics.logged },
     { label: 'Day streak', value: metrics.streak },
   ];

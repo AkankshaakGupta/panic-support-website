@@ -27,7 +27,7 @@ type NavEntry =
 
 const TABS: { id: TabId; label: string; Icon: ComponentType<{ className?: string }> }[] = [
   { id: 'home', label: 'Home', Icon: IconHome },
-  { id: 'journal', label: 'Journal', Icon: IconJournal },
+  { id: 'journal', label: 'Notes', Icon: IconJournal },
   { id: 'practice', label: 'Practice', Icon: IconLeaf },
   { id: 'learn', label: 'Learn', Icon: IconBook },
   { id: 'chat', label: 'Chat', Icon: IconChat },
@@ -36,7 +36,7 @@ const TABS: { id: TabId; label: string; Icon: ComponentType<{ className?: string
 
 const DESKTOP_ENTRIES: NavEntry[] = [
   { tab: 'home', label: 'Home', Icon: IconHome },
-  { tab: 'journal', label: 'Journal', Icon: IconJournal },
+  { tab: 'journal', label: 'Notes', Icon: IconJournal },
   { tab: 'practice', label: 'Practice', Icon: IconLeaf },
   { tab: 'learn', label: 'Learn', Icon: IconBook },
   { tab: 'chat', label: 'Chat', Icon: IconChat },
@@ -174,12 +174,7 @@ export default function TabBar({
           <span aria-hidden="true" className="rounded-lg bg-glow-500/25 px-1.5 py-0.5 font-mono text-lg font-bold text-mist-50"> (=) </span>
         </button>
         <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
-          {DESKTOP_ENTRIES.map((entry, index) => (
-            <div key={'tab' in entry ? entry.tab : entry.view}>
-              {index === 5 && <div className="my-2 border-t border-white/10" />}
-              {desktopButton(entry)}
-            </div>
-          ))}
+          {DESKTOP_ENTRIES.map((entry) => desktopButton(entry))}
         </nav>
       </aside>
 

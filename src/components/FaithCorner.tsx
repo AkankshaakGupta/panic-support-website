@@ -19,6 +19,7 @@ import {
   QURAN_READINGS,
   VERSE,
 } from '../data/faith';
+import { MOTIVATIONAL_NOTES } from '../data/motivationalNotes';
 import {
   Card,
   EmptyState,
@@ -128,9 +129,27 @@ export default function FaithCorner() {
       <PageHeader
         kicker="Optional"
         title="Faith corner"
-        sub="Separate from the clinical tools."
+        sub="Motivational notes for anyone, with optional Islamic reflections below."
       />
       <p className="text-sm text-mist-500 leading-relaxed mb-6">{FAITH_INTRO}</p>
+
+      <SectionTitle sub="General supportive notes for anyone in a hard moment — separate from the Islamic content below.">
+        Motivational notes
+      </SectionTitle>
+      <div className="mb-8 grid gap-3 sm:grid-cols-2">
+        {MOTIVATIONAL_NOTES.map((note) => (
+          <Card key={note.id}>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-glow-300">
+              {note.label}
+            </p>
+            <p className="text-base leading-relaxed text-mist-100">{note.text}</p>
+          </Card>
+        ))}
+      </div>
+
+      <SectionTitle sub="Optional Qur’an and dua content for practicing Muslims.">
+        Islamic reflections
+      </SectionTitle>
 
       {/* Fixed verified verse */}
       <Card className="mb-6 border-glow-400/25">
@@ -316,7 +335,7 @@ export default function FaithCorner() {
       </div>
 
       {/* Gratitude + notes journal */}
-      <SectionTitle sub="Saved privately, only for you.">Reflection journal</SectionTitle>
+      <SectionTitle sub="Saved privately, only for you.">Reflection notes</SectionTitle>
       <Card className="mb-5">
         <div className="flex gap-2 mb-3">
           {(

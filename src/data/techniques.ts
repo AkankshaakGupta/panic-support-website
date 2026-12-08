@@ -162,7 +162,7 @@ export const TECHNIQUES: Technique[] = [
     steps: [
       'Choose a 10–15 minute "worry time" earlier in the day (not before bed).',
       'When worries pop up outside that time, note them down and postpone.',
-      'During worry time, work through the list with your thought journal.',
+      'During worry time, work through the list in Notes.',
       'Worries without a solution get parked for tomorrow\'s session.',
     ],
   },

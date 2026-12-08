@@ -134,7 +134,7 @@ export default function ThoughtJournal() {
     <Screen>
       <PageHeader
         kicker="CBT"
-        title="Thought journal"
+        title="Notes"
         sub="Examine a prediction instead of automatically believing it."
       />
 

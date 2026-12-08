@@ -140,7 +140,7 @@ export const BOOK_RECS: BookRec[] = [
     id: 'mind-over-mood',
     title: 'Mind Over Mood',
     author: 'Dennis Greenberger & Christine A. Padesky',
-    why: 'The classic workbook for thought records and cognitive restructuring — pairs perfectly with this app\u2019s Thought Journal.',
+    why: 'The classic workbook for thought records and cognitive restructuring — pairs perfectly with this app\u2019s Notes.',
   },
   {
     id: 'anxiety-phobia-workbook',
