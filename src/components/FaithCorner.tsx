@@ -20,6 +20,8 @@ import {
   VERSE,
 } from '../data/faith';
 import { MOTIVATIONAL_NOTES } from '../data/motivationalNotes';
+import { MOTIVATIONAL_WEB_NOTES, SHEIKH_WEB_NOTES } from '../data/webNotes';
+import WebNotes from './WebNotes';
 import {
   Card,
   EmptyState,
@@ -147,9 +149,19 @@ export default function FaithCorner() {
         ))}
       </div>
 
+      <SectionTitle sub="Short summaries from motivational speakers, with links to the original web sources.">
+        Notes from motivational speakers
+      </SectionTitle>
+      <WebNotes notes={MOTIVATIONAL_WEB_NOTES} ariaLabel="motivational speaker notes" />
+
       <SectionTitle sub="Optional Qur’an and dua content for practicing Muslims.">
         Islamic reflections
       </SectionTitle>
+
+      <SectionTitle sub="Short summaries from sheikhs and scholars, with links to the original web sources. For practicing Muslim users who choose to read them.">
+        Notes from sheikhs
+      </SectionTitle>
+      <WebNotes notes={SHEIKH_WEB_NOTES} ariaLabel="sheikh notes" />
 
       {/* Fixed verified verse */}
       <Card className="mb-6 border-glow-400/25">

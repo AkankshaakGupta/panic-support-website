@@ -33,10 +33,10 @@ Panic Support Website is built around the idea that people managing panic and an
 - Panic Mode with a calming full-screen experience, breathing guidance, grounding exercise, and post-episode logging
 - Notes for CBT-style thought records, reflection, and tracking
 - Practice Studio with guided techniques and meditations
-- Learning Library with curated health and coping resources
+- Learning Library with curated health and coping resources, plus latest panic/anxiety research articles from Europe PMC with abstract summaries and original links
 - Episode Tracker for symptom history and recovery log
-- Optional Faith Corner with verified, sourced religious passages and recitations
-- AI-powered reflection chat using the user's own OpenRouter API key
+- Optional Faith Corner with verified, sourced religious passages and recitations, general motivational notes, and source-linked web-note summaries from motivational speakers (general) and sheikhs (Islamic reflections only)
+- AI-powered reflection chat with two provider options: keyless AI (Pollinations, no key, rate-limited) or the user's own OpenRouter API key
 - Emergency Map to find nearby places and contacts in a crisis
 - Emergency email contacts, saved only on the device, for one-tap outreach
 - Settings for appearance, text size, safety plan, data export, and cleanup
@@ -138,7 +138,7 @@ Set `VITE_FIREBASE_*` environment variables in the Vercel project settings if yo
 
 - User data is stored in Firestore under `users/{uid}/...`.
 - The checked-in rule file restricts access so each signed-in user only sees their own data.
-- The AI chat uses the user's own OpenRouter API key. By default the key and model are stored only in this browser (localStorage). If the user opts into account sync in Settings, the key and model are copied to the user's private Firestore settings document so other signed-in devices can load them automatically.
+- The AI chat offers keyless mode (messages go to Pollinations; anonymous free use is rate-limited to about one message every 45 seconds) or own-key mode (messages go to OpenRouter with the user's own API key; the key is never sent to Pollinations). By default the key and model are stored only in this browser (localStorage). If the user opts into account sync in Settings, the key and model are copied to the user's private Firestore settings document so other signed-in devices can load them automatically.
 - Emergency email contacts are stored only in the browser and are never uploaded.
 - Appearance settings (theme and text size) are stored only in the browser.
 - Do not commit real `.env` files, JSON exports, or user data.

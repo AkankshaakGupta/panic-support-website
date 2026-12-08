@@ -26,6 +26,7 @@ import {
   SectionTitle,
 } from './ui';
 import { IconBook, IconStar } from './icons';
+import LatestArticles from './LatestArticles';
 
 export default function LearningLibrary() {
   const { user } = useAuth();
@@ -225,6 +226,14 @@ export default function LearningLibrary() {
         sub="Structured summaries that open right here. Full material lives at the official source."
       />
 
+      <SectionTitle sub="New panic and anxiety research, summarised with links to the original articles.">
+        Latest articles
+      </SectionTitle>
+      <LatestArticles />
+
+      <SectionTitle sub="Trusted resources with summaries that open right here.">
+        Curated library
+      </SectionTitle>
       <div className="space-y-3 mb-10">
         {LEARNING_RESOURCES.map((r) => {
           const fav = resourceFav(r.id);

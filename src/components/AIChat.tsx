@@ -1,7 +1,9 @@
 /**
- * AI Chat — a CBT-oriented reflection companion powered by OpenRouter.
- * The user's OpenRouter API key stays in localStorage unless account sync is
- * enabled. It is masked in the UI and never logged.
+ * AI Chat — a CBT-oriented reflection companion with two provider options:
+ * (a) Keyless AI via Pollinations (no key; anonymous rate limits apply,
+ * messages go to Pollinations), or (b) the user's own OpenRouter API key
+ * (messages go to OpenRouter; the key stays in localStorage unless account
+ * sync is enabled, is masked in the UI, and is never sent to Pollinations).
  * The assistant is bounded: supportive CBT coaching only — never diagnoses,
  * never gives medical advice, and NEVER generates/quotes/paraphrases
  * Quranic verses, hadith, or duas.
@@ -15,6 +17,11 @@ import {
   useSyncedSettings,
 } from '../hooks/useSyncedSettings';
 import { addItem, deleteItem } from '../lib/db';
+import {
+  getChatProvider,
+  setChatProvider,
+  type ChatProvider,
+} from '../lib/chatProvider';
 import type { ChatMessage } from '../types';
 import { Card, EmptyState, GhostButton, PageHeader, SafetyNote, Screen } from './ui';
 import { IconChat, IconKey, IconMic, IconSend, IconSent, IconSpeaker } from './icons';
@@ -103,6 +110,7 @@ export default function AIChat({
   );
   const { error: settingsError } = useSyncedSettings(uid);
 
+  const [provider, setProvider] = useState<ChatProvider>(() => getChatProvider());
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -121,6 +129,13 @@ export default function AIChat({
   );
 
   const hasKey = getStoredKey().length > 0;
+  const canSend = provider === 'keyless' || hasKey;
+
+  const chooseProvider = (next: ChatProvider) => {
+    setProvider(next);
+    setChatProvider(next);
+    setError('');
+  };
   const sortedMessages = [...messages].sort(
     (a, b) =>
       (a.timestamp ?? a.createdAt) - (b.timestamp ?? b.createdAt) ||
@@ -209,8 +224,12 @@ export default function AIChat({
     const text = input.trim();
     if (!uid || !text || sending) return;
     const key = getStoredKey();
-    if (!key) {
-      setError('Add your OpenRouter API key in Settings first.');
+    if (provider === 'own-key' && !key) {
+      setError('Add your OpenRouter API key in Settings first, or switch to Keyless AI above.');
+      return;
+    }
+    if (provider === 'keyless' && text.length > 8000) {
+      setError('That message is too long for Keyless AI. Please shorten it, or switch to your own API key.');
       return;
     }
     setError('');
@@ -218,40 +237,83 @@ export default function AIChat({
     setInput('');
     try {
       const now = Date.now();
-      // Build a short history window for context.
-      // Use the same chronological order shown in the transcript.
-      const history: ApiMsg[] = sortedMessages
-        .slice(-20)
-        .map((m) => ({ role: m.role, content: m.content }));
+      // Build a short history window for context, in transcript order.
+      // Keyless mode trims harder to stay inside the provider prompt limit,
+      // always keeping the safety prompt and the current message.
+      let history: ApiMsg[] = sortedMessages
+        .slice(provider === 'keyless' ? -8 : -20)
+        .map((m) => ({
+          role: m.role,
+          content:
+            provider === 'keyless' && m.content.length > 1500
+              ? `${m.content.slice(0, 1500)}…`
+              : m.content,
+        }));
+      if (provider === 'keyless') {
+        const budget = 12000 - SYSTEM_PROMPT.length - text.length;
+        while (
+          history.length > 0 &&
+          history.reduce((sum, m) => sum + m.content.length, 0) > budget
+        ) {
+          history = history.slice(1);
+        }
+      }
       history.push({ role: 'user', content: text });
+      const messages = [{ role: 'system', content: SYSTEM_PROMPT }, ...history];
 
-      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${key}`,
-          'HTTP-Referer': window.location.origin,
-          'X-Title': 'Panic Support Website',
-        },
-        body: JSON.stringify({
-          model: getStoredModel(),
-          messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...history],
-          max_tokens: 600,
-        }),
-      });
+      // Keyless: Pollinations Classic API, no key, prompt in POST body only.
+      // Own key: OpenRouter with the user's key. The key is never sent to
+      // the keyless provider.
+      const res =
+        provider === 'keyless'
+          ? await fetch('https://text.pollinations.ai/openai', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ model: 'openai', messages, max_tokens: 600 }),
+            })
+          : await fetch('https://openrouter.ai/api/v1/chat/completions', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${key}`,
+                'HTTP-Referer': window.location.origin,
+                'X-Title': 'Panic Support Website',
+              },
+              body: JSON.stringify({
+                model: getStoredModel(),
+                messages,
+                max_tokens: 600,
+              }),
+            });
 
       if (!res.ok) {
-        if (res.status === 401 || res.status === 403) {
+        if (provider === 'keyless' && (res.status === 402 || res.status === 429)) {
+          const retryAfter = res.headers.get('Retry-After');
+          const wait = retryAfter ? ` Try again in about ${retryAfter} seconds.` : '';
+          throw new Error(
+            `Keyless AI is rate-limited right now (free anonymous use is about one message every 45 seconds).${wait} You can wait, or switch to your own API key above.`,
+          );
+        }
+        if (provider === 'keyless' && res.status === 413) {
+          throw new Error(
+            'That conversation is too long for Keyless AI. Clear the chat, shorten your message, or switch to your own API key.',
+          );
+        }
+        if (provider === 'own-key' && (res.status === 401 || res.status === 403)) {
           throw new Error(
             'The API key was rejected. Check it in Settings — it must be a valid OpenRouter key.',
           );
         }
-        if (res.status === 429) {
+        if (provider === 'own-key' && res.status === 429) {
           throw new Error(
             'Rate limit reached on OpenRouter. Wait a moment and try again.',
           );
         }
-        throw new Error(`OpenRouter returned an error (${res.status}).`);
+        throw new Error(
+          provider === 'keyless'
+            ? `Keyless AI is unavailable right now (${res.status}). Please wait and try again, or switch to your own API key.`
+            : `OpenRouter returned an error (${res.status}).`,
+        );
       }
 
       const data = await res.json();
@@ -277,7 +339,9 @@ export default function AIChat({
       setError(
         e instanceof Error
           ? e.message
-          : 'Could not reach the AI service. Check your connection.',
+          : provider === 'keyless'
+            ? 'Could not reach Keyless AI. Check your connection, wait a moment, or switch to your own API key.'
+            : 'Could not reach the AI service. Check your connection.',
       );
     } finally {
       setSending(false);
@@ -314,7 +378,46 @@ export default function AIChat({
         }
       />
 
-      {!hasKey && (
+      <Card className="mb-4 !p-4">
+        <p className="mb-2 text-sm font-medium text-mist-50">AI provider</p>
+        <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="Choose AI provider">
+          <button
+            type="button"
+            onClick={() => chooseProvider('keyless')}
+            aria-pressed={provider === 'keyless'}
+            className={`rounded-2xl border p-3 text-left ${
+              provider === 'keyless'
+                ? 'border-glow-400/50 bg-glow-500/15'
+                : 'border-white/10 hover:bg-white/5'
+            }`}
+          >
+            <span className="block text-sm font-semibold text-mist-50">Keyless AI</span>
+            <span className="mt-1 block text-xs leading-relaxed text-mist-500">
+              No key needed. Messages go to Pollinations. Free anonymous use is
+              slow and rate-limited (about one message every 45 seconds), so
+              replies may wait or fail — then try again or use your own key.
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => chooseProvider('own-key')}
+            aria-pressed={provider === 'own-key'}
+            className={`rounded-2xl border p-3 text-left ${
+              provider === 'own-key'
+                ? 'border-glow-400/50 bg-glow-500/15'
+                : 'border-white/10 hover:bg-white/5'
+            }`}
+          >
+            <span className="block text-sm font-semibold text-mist-50">My own API key</span>
+            <span className="mt-1 block text-xs leading-relaxed text-mist-500">
+              Uses your OpenRouter key from Settings. Messages go to
+              OpenRouter with your key, usually faster and more reliable.
+            </span>
+          </button>
+        </div>
+      </Card>
+
+      {provider === 'own-key' && !hasKey && (
         <Card className="mb-4 !p-4">
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-glow-400/20 bg-glow-500/10 text-glow-300">
@@ -353,7 +456,7 @@ export default function AIChat({
                 title="How are you feeling right now?"
                 body="Tell me what is on your mind, and we will look at it together — one small step at a time."
               />
-              {hasKey && (
+              {canSend && (
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
                   {CHAT_STARTERS.map((s) => (
                     <button
@@ -434,7 +537,7 @@ export default function AIChat({
           <button
             type="button"
             onClick={toggleListening}
-            disabled={sending || !hasKey || !voiceSupported}
+            disabled={sending || !canSend || !voiceSupported}
             aria-pressed={listening}
             aria-label={listening ? 'Stop voice input' : 'Start voice input'}
             title={
@@ -464,13 +567,13 @@ export default function AIChat({
               }
             }}
             placeholder="Write what's on your mind…"
-            disabled={sending || !hasKey}
+            disabled={sending || !canSend}
             aria-label="Chat message"
             className="!py-3.5 resize-none max-h-40 overflow-y-auto"
           />
           <button
             onClick={send}
-            disabled={sending || !hasKey || !input.trim()}
+            disabled={sending || !canSend || !input.trim()}
             aria-label="Send"
             className="shrink-0 w-12 rounded-2xl bg-glow-400 hover:bg-glow-300 disabled:opacity-50 text-night-950 grid place-items-center"
           >
@@ -514,7 +617,7 @@ export default function AIChat({
           </p>
         </div>
         <GhostButton onClick={onSettings} className="mt-2 !py-1.5 !text-xs">
-          {hasKey ? 'Change API key / model in Settings' : 'Open chat settings'}
+          {hasKey ? 'Change API key / model in Settings' : 'Add your own API key in Settings'}
         </GhostButton>
       </div>
 

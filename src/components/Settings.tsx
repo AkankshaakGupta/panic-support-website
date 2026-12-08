@@ -21,6 +21,11 @@ import {
   useSyncedSettings,
 } from '../hooks/useSyncedSettings';
 import {
+  getChatProvider,
+  setChatProvider,
+  type ChatProvider,
+} from '../lib/chatProvider';
+import {
   Card,
   Field,
   GhostButton,
@@ -47,6 +52,7 @@ export default function Settings() {
   const [model, setModel] = useState('');
   const [sync, setSync] = useState(false);
   const [syncActionError, setSyncActionError] = useState('');
+  const [chatProvider, setChatProviderState] = useState<ChatProvider>(() => getChatProvider());
 
   // Nickname editing
   const [nickname, setNickname] = useState(user?.displayName ?? '');
@@ -248,6 +254,7 @@ export default function Settings() {
     // Also clear local chat settings for a full reset.
     localStorage.removeItem(KEY_STORAGE);
     localStorage.removeItem(MODEL_STORAGE);
+    localStorage.removeItem('psw_chat_provider');
     localStorage.removeItem(emergencyContactsStorageKey(uid));
     setKeySaved(false);
     setSync(false);
@@ -332,6 +339,42 @@ export default function Settings() {
             ))}
           </div>
         </fieldset>
+      </Card>
+
+      <Card className="mb-4">
+        <h3 className="font-display text-lg text-mist-50 mb-1">AI chat provider</h3>
+        <p className="text-xs text-mist-600 mb-3 leading-relaxed">
+          Choose how the reflection chat replies. Keyless AI needs no key but
+          is slow and rate-limited, and your messages go to Pollinations.
+          Your own API key sends messages to OpenRouter with your key. Your
+          key is never sent to the keyless provider.
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="Choose AI chat provider">
+          {(
+            [
+              { id: 'keyless', label: 'Keyless AI', hint: 'No key needed · Pollinations · rate-limited' },
+              { id: 'own-key', label: 'My own API key', hint: 'OpenRouter key below · faster' },
+            ] as const
+          ).map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={chatProvider === option.id}
+              onClick={() => {
+                setChatProviderState(option.id);
+                setChatProvider(option.id);
+              }}
+              className={`rounded-2xl border p-3 text-left ${
+                chatProvider === option.id
+                  ? 'border-glow-400/50 bg-glow-500/15'
+                  : 'border-white/10 hover:bg-white/5'
+              }`}
+            >
+              <span className="block text-sm font-semibold text-mist-50">{option.label}</span>
+              <span className="mt-1 block text-xs leading-relaxed text-mist-500">{option.hint}</span>
+            </button>
+          ))}
+        </div>
       </Card>
 
       <Card className="mb-4">
