@@ -61,6 +61,55 @@ describe('ProgressTrendChart', () => {
     expect(screen.getByRole('img', { name: '30-day trend chart' })).toBeTruthy();
   });
 
+  it('uses distinct integer Y-axis ticks when the maximum count is one or two', () => {
+    const { rerender } = render(
+      <ProgressTrendChart
+        moods={[]}
+        episodes={[episode(0, 5)]}
+        loading={false}
+      />,
+    );
+    const chart = screen.getByRole('img', { name: '30-day trend chart' });
+    const readYAxisTicks = () =>
+      Array.from(chart.querySelectorAll('g > text')).map((tick) => tick.textContent);
+
+    expect(readYAxisTicks()).toEqual(['1', '0']);
+
+    rerender(
+      <ProgressTrendChart
+        moods={[]}
+        episodes={[episode(0, 5), episode(0, 6)]}
+        loading={false}
+      />,
+    );
+    expect(readYAxisTicks()).toEqual(['2', '1', '0']);
+  });
+
+  it('provides an expandable daily data table and period counts for screen readers', () => {
+    render(
+      <ProgressTrendChart
+        moods={[mood('calm', 2)]}
+        episodes={[episode(25, 5), episode(0, 4)]}
+        loading={false}
+      />,
+    );
+    chooseView('episodes');
+
+    expect(
+      screen.getByText(/Previous 15 days: 1 episode logs\. Latest 15 days: 1 episode logs\./i),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByText('View daily data for the last 30 days'));
+    const table = screen.getByRole('table', {
+      name: 'Daily mood check-in and episode counts for the last 30 days',
+    });
+    expect(within(table).getByRole('columnheader', { name: 'Date' })).toBeTruthy();
+    expect(within(table).getByRole('columnheader', { name: 'Episodes' })).toBeTruthy();
+    expect(within(table).queryByRole('columnheader', { name: 'Mood check-ins' })).toBeNull();
+    expect(within(table).getAllByRole('row')).toHaveLength(31);
+    expect(within(table).getAllByRole('row').slice(-1)[0].textContent).toContain('1');
+  });
+
   it('gently explains sparse mood data and waits for both periods before showing progress', () => {
     render(
       <ProgressTrendChart
@@ -73,9 +122,28 @@ describe('ProgressTrendChart', () => {
     chooseView('mood check-ins');
 
     const report = screen.getByRole('region', { name: '30-day mood progress report' });
-    expect(within(report).getByText(/keep checking in across both 15-day periods/i)).toBeTruthy();
+    expect(within(report).getByText(/keep checking in to build a clearer picture/i)).toBeTruthy();
     expect(within(report).queryByRole('progressbar')).toBeNull();
     expect(screen.getByText(/A few records are here/i)).toBeTruthy();
+  });
+
+  it('does not describe a mood trend with only one check-in in each period', () => {
+    render(
+      <ProgressTrendChart
+        moods={[mood('low', 20), mood('calm', 2)]}
+        episodes={[]}
+        loading={false}
+      />,
+    );
+
+    chooseView('mood check-ins');
+
+    const report = screen.getByRole('region', { name: '30-day mood progress report' });
+    expect(within(report).getByText(/keep checking in to build a clearer picture/i)).toBeTruthy();
+    expect(within(report).queryByText(/trending calmer/i)).toBeNull();
+    expect(within(report).queryByRole('progressbar')).toBeNull();
+    expect(within(report).getByText('Previous 15 days: — / 5')).toBeTruthy();
+    expect(within(report).getByText('Latest 15 days: — / 5')).toBeTruthy();
   });
 
   it('calculates the mood progress indicator from all mood types', () => {
@@ -83,6 +151,8 @@ describe('ProgressTrendChart', () => {
       <ProgressTrendChart
         moods={[
           mood('low', 20),
+          mood('calm', 25),
+          mood('okay', 18),
           mood('calm', 10),
           mood('tense', 5),
           mood('calm', 2),
@@ -103,7 +173,14 @@ describe('ProgressTrendChart', () => {
   it('describes a lower average mood trend', () => {
     render(
       <ProgressTrendChart
-        moods={[mood('calm', 25), mood('low', 3)]}
+        moods={[
+          mood('calm', 25),
+          mood('calm', 22),
+          mood('calm', 20),
+          mood('low', 5),
+          mood('low', 3),
+          mood('low', 2),
+        ]}
         episodes={[]}
         loading={false}
       />,
@@ -119,7 +196,14 @@ describe('ProgressTrendChart', () => {
   it('describes an unchanged average mood trend', () => {
     render(
       <ProgressTrendChart
-        moods={[mood('anxious', 25), mood('anxious', 3)]}
+        moods={[
+          mood('anxious', 25),
+          mood('anxious', 22),
+          mood('anxious', 20),
+          mood('anxious', 3),
+          mood('anxious', 2),
+          mood('anxious', 1),
+        ]}
         episodes={[]}
         loading={false}
       />,
@@ -143,6 +227,7 @@ describe('ProgressTrendChart', () => {
           episode(16, 6),
           episode(5, 6),
           episode(2, 4),
+          episode(4, 5),
         ]}
         loading={false}
       />,
@@ -152,10 +237,10 @@ describe('ProgressTrendChart', () => {
 
     const report = screen.getByRole('region', { name: '30-day episode trend report' });
     expect(within(report).getByText('Previous: 4 logs')).toBeTruthy();
-    expect(within(report).getByText('Latest: 2 logs')).toBeTruthy();
+    expect(within(report).getByText('Latest: 3 logs')).toBeTruthy();
     expect(within(report).queryByText(/Avg\. intensity/i)).toBeNull();
     expect(within(report).getByRole('progressbar').getAttribute('aria-valuenow')).toBe('5');
-    expect(within(report).getByText(/Episode logs are down 50% recently/i)).toBeTruthy();
+    expect(within(report).getByText(/Episode logs are down 25% recently/i)).toBeTruthy();
   });
 
   it('describes an increase in episode logs', () => {
@@ -165,6 +250,7 @@ describe('ProgressTrendChart', () => {
         episodes={[
           episode(25, 7),
           episode(20, 7),
+          episode(15, 7),
           episode(10, 4),
           episode(7, 4),
           episode(5, 4),
@@ -177,9 +263,9 @@ describe('ProgressTrendChart', () => {
     chooseView('episodes');
 
     const report = screen.getByRole('region', { name: '30-day episode trend report' });
-    expect(within(report).getByText('Previous: 2 logs')).toBeTruthy();
+    expect(within(report).getByText('Previous: 3 logs')).toBeTruthy();
     expect(within(report).getByText('Latest: 4 logs')).toBeTruthy();
-    expect(within(report).getByText(/Episode logs are up 100% recently/i)).toBeTruthy();
+    expect(within(report).getByText(/Episode logs are up 33% recently/i)).toBeTruthy();
   });
 
   it('describes unchanged episode logs', () => {
@@ -189,8 +275,10 @@ describe('ProgressTrendChart', () => {
         episodes={[
           episode(25, 7),
           episode(20, 7),
+          episode(15, 7),
           episode(5, 4),
           episode(2, 4),
+          episode(1, 4),
         ]}
         loading={false}
       />,
@@ -200,11 +288,11 @@ describe('ProgressTrendChart', () => {
 
     const report = screen.getByRole('region', { name: '30-day episode trend report' });
     expect(within(report).getByText('Your episode logs have stayed about the same recently.')).toBeTruthy();
-    expect(within(report).getByText('Previous: 2 logs')).toBeTruthy();
-    expect(within(report).getByText('Latest: 2 logs')).toBeTruthy();
+    expect(within(report).getByText('Previous: 3 logs')).toBeTruthy();
+    expect(within(report).getByText('Latest: 3 logs')).toBeTruthy();
   });
 
-  it('describes a week pair with no recent episode logs', () => {
+  it('uses neutral wording when there are too few episode logs to compare', () => {
     render(
       <ProgressTrendChart
         moods={[]}
@@ -216,11 +304,11 @@ describe('ProgressTrendChart', () => {
     chooseView('episodes');
 
     const report = screen.getByRole('region', { name: '30-day episode trend report' });
-    expect(within(report).getByText(/Episode logs are down 100% recently/i)).toBeTruthy();
+    expect(within(report).getByText(/keep logging episodes to build a clearer picture/i)).toBeTruthy();
     expect(within(report).queryByRole('progressbar')).toBeNull();
   });
 
-  it('uses a gentle message and shows recent intensity without an earlier comparison baseline', () => {
+  it('uses neutral wording and hides the intensity bar when episode data is sparse', () => {
     render(
       <ProgressTrendChart
         moods={[]}
@@ -232,8 +320,8 @@ describe('ProgressTrendChart', () => {
     chooseView('episodes');
 
     const report = screen.getByRole('region', { name: '30-day episode trend report' });
-    expect(within(report).getByText(/keep logging episodes to notice how your pattern changes/i)).toBeTruthy();
-    expect(within(report).getByRole('progressbar').getAttribute('aria-valuenow')).toBe('5');
+    expect(within(report).getByText(/keep logging episodes to build a clearer picture/i)).toBeTruthy();
+    expect(within(report).queryByRole('progressbar')).toBeNull();
   });
 
   it('describes zero episode logs in both periods', () => {
@@ -263,12 +351,14 @@ describe('ProgressTrendChart', () => {
       new DOMRect(0, 100, 600, 220),
     );
     expect(allButton.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByText('View daily data for the last 30 days')).toBeNull();
 
     fireEvent.pointerMove(chart, { clientX: 300, clientY: 200 });
     expect(screen.getByRole('tooltip')).toBeTruthy();
     fireEvent.click(moodButton);
     expect(moodButton.getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('region', { name: '30-day mood progress report' })).toBeTruthy();
+    expect(screen.getByText('View daily data for the last 30 days')).toBeTruthy();
     expect(screen.queryByRole('tooltip')).toBeNull();
     expect(chart.querySelector('path')).toBeTruthy();
     expect(chart.querySelector('rect')).toBeNull();

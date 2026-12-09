@@ -9,6 +9,7 @@ const TREND_LEFT = 36;
 const TREND_RIGHT = 12;
 const TREND_TOP = 12;
 const TREND_BOTTOM = 32;
+const MIN_PERIOD_RECORDS = 3;
 
 type TrendView = 'both' | 'moods' | 'episodes';
 
@@ -137,7 +138,14 @@ export default function ProgressTrendChart({
     previousFifteenEpisodeCount > 0
       ? Math.round((episodeChange / previousFifteenEpisodeCount) * 100)
       : null;
-  const moodComparisonReady = firstMoodAverage !== null && recentMoodAverage !== null;
+  const episodeComparisonReady =
+    previousFifteenEpisodeCount >= MIN_PERIOD_RECORDS &&
+    latestFifteenEpisodeCount >= MIN_PERIOD_RECORDS;
+  const moodComparisonReady =
+    firstMoodCount >= MIN_PERIOD_RECORDS &&
+    recentMoodCount >= MIN_PERIOD_RECORDS &&
+    firstMoodAverage !== null &&
+    recentMoodAverage !== null;
   const moodChange = moodComparisonReady
     ? recentMoodAverage - firstMoodAverage
     : null;
@@ -152,7 +160,7 @@ export default function ProgressTrendChart({
         ? 'bg-glow-400'
         : 'bg-rosesoft-300';
   const episodeProgressValue =
-    latestFifteenAverageIntensity === null
+    !episodeComparisonReady || latestFifteenAverageIntensity === null
       ? null
       : ((10 - latestFifteenAverageIntensity) / 9) * 100;
 
@@ -168,6 +176,13 @@ export default function ProgressTrendChart({
       ),
     ),
   );
+  const yTickStep = Math.max(1, Math.ceil(maxValue / 4));
+  const yTicks = Array.from(
+    { length: Math.floor(maxValue / yTickStep) + 1 },
+    (_, index) => index * yTickStep,
+  );
+  if (yTicks[yTicks.length - 1] !== maxValue) yTicks.push(maxValue);
+  yTicks.sort((a, b) => b - a);
   const x = (index: number) =>
     TREND_LEFT + (index / (TREND_DAYS - 1)) * plotWidth;
   const y = (value: number) =>
@@ -179,38 +194,32 @@ export default function ProgressTrendChart({
     .join(' ');
   const barWidth = Math.max(3, (plotWidth / TREND_DAYS) * 0.42);
   const episodeTrendMessage =
-    previousFifteenEpisodeCount === 0
-      ? latestFifteenEpisodeCount === 0
+    !episodeComparisonReady
+      ? previousFifteenEpisodeCount === 0 && latestFifteenEpisodeCount === 0
         ? 'Your episode logs have stayed at zero recently.'
-        : 'Keep logging episodes to notice how your pattern changes over time.'
+        : 'Keep logging episodes to build a clearer picture over time.'
       : episodeChange === 0
         ? 'Your episode logs have stayed about the same recently.'
         : `Episode logs are ${episodeChange < 0 ? 'down' : 'up'} ${Math.abs(episodePercentChange ?? 0)}% recently.`;
   const moodTrendMessage = !moodComparisonReady
-    ? 'Keep checking in across both 15-day periods to see how your mood patterns are changing.'
+    ? 'Keep checking in to build a clearer picture of your mood patterns over time.'
     : moodChange === 0
       ? 'Your mood check-ins have stayed about the same recently.'
       : `Your recent mood check-ins are trending ${
           moodChange! > 0 ? 'calmer' : 'lower'
         }.`;
+  const moodPeriodSummary =
+    `Previous 15 days: ${firstMoodCount} mood check-ins. Latest 15 days: ${recentMoodCount} mood check-ins. ${moodTrendMessage}`;
+  const episodePeriodSummary =
+    `Previous 15 days: ${previousFifteenEpisodeCount} episode logs. Latest 15 days: ${latestFifteenEpisodeCount} episode logs. ${episodeTrendMessage}`;
   const summary =
     view === 'moods'
-      ? moodTotal === 0
-        ? 'No mood check-ins are recorded in the last 30 days.'
-        : `In the last 30 days, you recorded ${moodTotal} mood check-in${moodTotal === 1 ? '' : 's'}.${
-            moodTotal < 3 ? ' Trends become easier to see as check-ins accumulate.' : ''
-          }`
+      ? `In the last 30 days, you recorded ${moodTotal} mood check-in${moodTotal === 1 ? '' : 's'}. ${moodPeriodSummary}`
       : view === 'episodes'
-        ? episodeTotal === 0
-          ? `No episodes are recorded in the last 30 days. ${episodeTrendMessage}`
-          : `In the last 30 days, you recorded ${episodeTotal} episode${episodeTotal === 1 ? '' : 's'}. ${episodeTrendMessage}`
+        ? `In the last 30 days, you recorded ${episodeTotal} episode${episodeTotal === 1 ? '' : 's'}. ${episodePeriodSummary}`
         : recordedTotal === 0
           ? 'No mood check-ins or episodes are recorded in the last 30 days.'
-          : `In the last 30 days, you recorded ${moodTotal} mood check-in${moodTotal === 1 ? '' : 's'} and ${episodeTotal} episode${episodeTotal === 1 ? '' : 's'}.${
-              recordedTotal < 3
-                ? ' Trends become easier to see as check-ins accumulate.'
-                : ''
-            }`;
+          : `In the last 30 days, you recorded ${moodTotal} mood check-in${moodTotal === 1 ? '' : 's'} and ${episodeTotal} episode${episodeTotal === 1 ? '' : 's'}. ${moodPeriodSummary} ${episodePeriodSummary}`;
   const activeBucket = hoveredDay ? buckets[hoveredDay.index] : null;
 
   return (
@@ -291,10 +300,10 @@ export default function ProgressTrendChart({
               </p>
               <div className="mb-2 flex justify-between gap-3 text-xs text-mist-500">
                 <span>
-                  Previous 15 days: {firstMoodAverage?.toFixed(1) ?? '—'} / 5
+                  Previous 15 days: {moodComparisonReady ? firstMoodAverage.toFixed(1) : '—'} / 5
                 </span>
                 <span>
-                  Latest 15 days: {recentMoodAverage?.toFixed(1) ?? '—'} / 5
+                  Latest 15 days: {moodComparisonReady ? recentMoodAverage.toFixed(1) : '—'} / 5
                 </span>
               </div>
               {moodComparisonReady && (
@@ -381,11 +390,10 @@ export default function ProgressTrendChart({
           }}
           onPointerLeave={() => setHoveredDay(null)}
         >
-          {[0, 1, 2, 3, 4].map((line) => {
-            const yPosition = TREND_TOP + (plotHeight / 4) * line;
-            const labelValue = Math.round(maxValue - (maxValue / 4) * line);
+          {yTicks.map((tickValue) => {
+            const yPosition = y(tickValue);
             return (
-              <g key={line}>
+              <g key={tickValue}>
                 <line
                   x1={TREND_LEFT}
                   x2={TREND_WIDTH - TREND_RIGHT}
@@ -393,7 +401,7 @@ export default function ProgressTrendChart({
                   y2={yPosition}
                   className="stroke-mist-500/20"
                   strokeWidth="1"
-                  strokeDasharray={line === 4 ? undefined : '3 5'}
+                  strokeDasharray={tickValue === 0 ? undefined : '3 5'}
                 />
                 <text
                   x={TREND_LEFT - 8}
@@ -402,7 +410,7 @@ export default function ProgressTrendChart({
                   className="fill-mist-500"
                   fontSize="10"
                 >
-                  {labelValue}
+                  {tickValue}
                 </text>
               </g>
             );
@@ -482,6 +490,54 @@ export default function ProgressTrendChart({
       <p id="trend-summary" className="sr-only">
         {summary}
       </p>
+      {view !== 'both' && (
+        <details className="mt-3 border-t border-night-700/70 pt-3">
+          <summary className="w-fit cursor-pointer rounded text-xs font-medium text-mist-300 underline decoration-mist-500/50 underline-offset-4 hover:text-mist-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-glow-400">
+            View daily data for the last 30 days
+          </summary>
+          <div className="mt-3 max-h-72 overflow-auto rounded-xl border border-night-700/70">
+            <table className="w-full border-collapse text-left text-xs">
+              <caption className="sr-only">
+                Daily mood check-in and episode counts for the last 30 days
+              </caption>
+              <thead className="sticky top-0 bg-night-900 text-mist-300">
+                <tr>
+                  <th scope="col" className="px-3 py-2 font-medium">Date</th>
+                  {showMoods && (
+                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                      Mood check-ins
+                    </th>
+                  )}
+                  {showEpisodes && (
+                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                      Episodes
+                    </th>
+                  )}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-night-700/50 text-mist-300">
+                {buckets.map((bucket) => (
+                  <tr key={`daily-${bucket.key}`}>
+                    <th scope="row" className="whitespace-nowrap px-3 py-2 font-normal">
+                      {bucket.date.toLocaleDateString(undefined, {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })}
+                    </th>
+                    {showMoods && (
+                      <td className="px-3 py-2 text-right">{bucket.moods}</td>
+                    )}
+                    {showEpisodes && (
+                      <td className="px-3 py-2 text-right">{bucket.episodes}</td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
     </Card>
   );
 }
