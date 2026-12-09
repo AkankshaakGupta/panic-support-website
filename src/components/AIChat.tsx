@@ -24,7 +24,7 @@ import {
 } from '../lib/chatProvider';
 import type { ChatMessage } from '../types';
 import { Card, EmptyState, GhostButton, PageHeader, SafetyNote, Screen } from './ui';
-import { IconChat, IconKey, IconMic, IconSend, IconSent, IconSpeaker } from './icons';
+import { IconChat, IconCheck, IconKey, IconMic, IconSend, IconSent, IconSpeaker } from './icons';
 
 /** Render a local date and time so older messages are unambiguous. */
 function formatDateTime(ts: number): string {
@@ -391,7 +391,14 @@ export default function AIChat({
                 : 'border-white/10 hover:bg-white/5'
             }`}
           >
-            <span className="block text-sm font-semibold text-mist-50">Keyless AI</span>
+            <span className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-mist-50">Keyless AI</span>
+              {provider === 'keyless' && (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-glow-400/40 bg-glow-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-glow-300">
+                  <IconCheck className="h-3 w-3" /> Selected
+                </span>
+              )}
+            </span>
             <span className="mt-1 block text-xs leading-relaxed text-mist-500">
               No key needed. Messages go to Pollinations. Free anonymous use is
               slow and rate-limited (about one message every 45 seconds), so
@@ -408,7 +415,14 @@ export default function AIChat({
                 : 'border-white/10 hover:bg-white/5'
             }`}
           >
-            <span className="block text-sm font-semibold text-mist-50">My own API key</span>
+            <span className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-mist-50">My own API key</span>
+              {provider === 'own-key' && (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-glow-400/40 bg-glow-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-glow-300">
+                  <IconCheck className="h-3 w-3" /> Selected
+                </span>
+              )}
+            </span>
             <span className="mt-1 block text-xs leading-relaxed text-mist-500">
               Uses your OpenRouter key from Settings. Messages go to
               OpenRouter with your key, usually faster and more reliable.
@@ -574,13 +588,25 @@ export default function AIChat({
           <button
             onClick={send}
             disabled={sending || !canSend || !input.trim()}
-            aria-label="Send"
+            aria-label={sending ? 'Sending' : 'Send'}
+            aria-busy={sending}
             className="shrink-0 w-12 rounded-2xl bg-glow-400 hover:bg-glow-300 disabled:opacity-50 text-night-950 grid place-items-center"
           >
-            <IconSend className="w-5 h-5" />
+            {sending ? (
+              <div className="h-5 w-5 animate-spin rounded-full border-2 border-night-950/30 border-t-night-950" />
+            ) : (
+              <IconSend className="w-5 h-5" />
+            )}
           </button>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
+          {sending && (
+            <p className="text-[11px] leading-relaxed text-glow-300" role="status">
+              {provider === 'keyless'
+                ? 'Sending… Keyless AI is free and can be slow, so this may take a moment.'
+                : 'Sending…'}
+            </p>
+          )}
           {speechSupported && (
             <button
               type="button"
