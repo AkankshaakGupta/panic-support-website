@@ -85,6 +85,7 @@ export default function ThoughtJournal() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const set = (key: keyof typeof EMPTY, value: string) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -93,11 +94,13 @@ export default function ThoughtJournal() {
     setForm(EMPTY);
     setEditingId(null);
     setShowForm(false);
+    setError(null);
   };
 
   const save = async () => {
     if (!uid || !form.situation.trim() || !form.automaticThought.trim()) return;
     setBusy(true);
+    setError(null);
     try {
       if (editingId) {
         await updateItem(uid, 'thoughtRecords', editingId, { ...form });
@@ -105,6 +108,8 @@ export default function ThoughtJournal() {
         await addItem(uid, 'thoughtRecords', { ...form });
       }
       reset();
+    } catch {
+      setError("Couldn't save this thought record. Your text is still here — please try again.");
     } finally {
       setBusy(false);
     }
@@ -127,7 +132,12 @@ export default function ThoughtJournal() {
 
   const remove = async (id: string) => {
     if (!uid || !window.confirm('Delete this thought record?')) return;
-    await deleteItem(uid, 'thoughtRecords', id);
+    setError(null);
+    try {
+      await deleteItem(uid, 'thoughtRecords', id);
+    } catch {
+      setError("Couldn't delete this thought record. Please try again.");
+    }
   };
 
   return (
@@ -163,6 +173,12 @@ export default function ThoughtJournal() {
             </PrimaryButton>
           </div>
         </Card>
+      )}
+
+      {error && (
+        <p role="alert" className="text-xs text-rosesoft-300 mb-5">
+          {error}
+        </p>
       )}
 
       <SectionTitle sub="Look back to spot recurring patterns.">Previous entries</SectionTitle>
